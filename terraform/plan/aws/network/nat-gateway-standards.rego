@@ -22,9 +22,7 @@ deny[msg] {
   nat.mode == "managed"
   not is_delete(nat)
 
-  allocation_id := object.get(nat.change.after, "allocation_id", "")
-
-  allocation_id == ""
+  not has_planned_attribute(nat, "allocation_id")
 
   msg := sprintf(
     "aws_nat_gateway.%s must define allocation_id using an Elastic IP.",
@@ -38,9 +36,7 @@ deny[msg] {
   nat.mode == "managed"
   not is_delete(nat)
 
-  subnet_id := object.get(nat.change.after, "subnet_id", "")
-
-  subnet_id == ""
+  not has_planned_attribute(nat, "subnet_id")
 
   msg := sprintf(
     "aws_nat_gateway.%s must define subnet_id.",
@@ -50,4 +46,16 @@ deny[msg] {
 
 is_delete(resource) {
   resource.change.actions == ["delete"]
+}
+
+has_planned_attribute(resource, attribute) {
+  after := object.get(resource.change, "after", {})
+  value := object.get(after, attribute, "")
+  value != ""
+}
+
+has_planned_attribute(resource, attribute) {
+  after_unknown := object.get(resource.change, "after_unknown", {})
+  unknown := object.get(after_unknown, attribute, false)
+  unknown == true
 }

@@ -80,9 +80,7 @@ deny[msg] {
   provider := object.get(encryption_config[0], "provider", [])
   count(provider) > 0
 
-  key_arn := object.get(provider[0], "key_arn", "")
-
-  key_arn == ""
+  not provider_key_arn_defined_or_unknown(cluster)
 
   msg := sprintf(
     "aws_eks_cluster.%s encryption_config.provider.key_arn must use a customer-managed KMS key.",
@@ -96,4 +94,17 @@ includes_secrets_resource(resources) {
 
 is_delete(resource) {
   resource.change.actions == ["delete"]
+}
+
+provider_key_arn_defined_or_unknown(cluster) {
+  encryption_config := object.get(cluster.change.after, "encryption_config", [])[_]
+  provider := object.get(encryption_config, "provider", [])[_]
+  key_arn := object.get(provider, "key_arn", "")
+  key_arn != ""
+}
+
+provider_key_arn_defined_or_unknown(cluster) {
+  encryption_config_unknown := object.get(cluster.change.after_unknown, "encryption_config", [])[_]
+  provider_unknown := object.get(encryption_config_unknown, "provider", [])[_]
+  object.get(provider_unknown, "key_arn", false) == true
 }

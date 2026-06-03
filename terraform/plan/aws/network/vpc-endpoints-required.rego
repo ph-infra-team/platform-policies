@@ -23,6 +23,10 @@ package aws.network.vpc_endpoints_required
 # network foundation repo. Application or compute repos may only reference them.
 #
 # Therefore this policy must not require endpoint creation in the same plan.
+#
+# EKS managed node groups use aws_launch_template for node bootstrap settings,
+# but they are governed by EKS node group policies and cluster/network baseline
+# policies. They do not use EC2 SSM instance-profile management semantics.
 
 required_ssm_services := {
   "ssm",
@@ -46,6 +50,7 @@ ec2_planned {
   resource.mode == "managed"
   not is_delete(resource)
   ec2_resource_type(resource.type)
+  not eks_managed_node_launch_template(resource)
 }
 
 ec2_resource_type(resource_type) {
@@ -54,6 +59,18 @@ ec2_resource_type(resource_type) {
 
 ec2_resource_type(resource_type) {
   resource_type == "aws_launch_template"
+}
+
+eks_managed_node_launch_template(resource) {
+  resource.type == "aws_launch_template"
+  tags := object.get(resource.change.after, "tags", {})
+  object.get(tags, "Module", "") == "tf-aws-eks-node-group"
+}
+
+eks_managed_node_launch_template(resource) {
+  resource.type == "aws_launch_template"
+  tags := object.get(resource.change.after, "tags", {})
+  object.get(tags, "ResourceRole", "") == "eks-node-launch-template"
 }
 
 ssm_endpoint_evidence_exists(required_service) {

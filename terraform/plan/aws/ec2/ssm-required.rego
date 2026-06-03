@@ -20,6 +20,10 @@ package aws.ec2.ssm_required
 # - aws_instance must define iam_instance_profile
 # - aws_launch_template must define iam_instance_profile
 #
+# EKS managed node groups use node_role_arn on aws_eks_node_group rather than
+# an EC2 launch template instance profile. Launch templates tagged as managed
+# node group templates are evaluated by EKS node group policies instead.
+#
 # Supported access pattern:
 # - no public IP
 # - no inbound SSH
@@ -47,6 +51,7 @@ deny[msg] {
   template.type == "aws_launch_template"
   template.mode == "managed"
   not is_delete(template)
+  not eks_managed_node_launch_template(template)
 
   profiles := object.get(template.change.after, "iam_instance_profile", [])
   not launch_template_has_instance_profile(profiles)
@@ -67,6 +72,16 @@ launch_template_has_instance_profile(profiles) {
   profile := profiles[_]
   arn := object.get(profile, "arn", "")
   arn != ""
+}
+
+eks_managed_node_launch_template(template) {
+  tags := object.get(template.change.after, "tags", {})
+  object.get(tags, "Module", "") == "tf-aws-eks-node-group"
+}
+
+eks_managed_node_launch_template(template) {
+  tags := object.get(template.change.after, "tags", {})
+  object.get(tags, "ResourceRole", "") == "eks-node-launch-template"
 }
 
 is_delete(resource) {

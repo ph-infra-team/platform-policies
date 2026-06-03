@@ -20,9 +20,7 @@ deny[msg] {
   log_group.mode == "managed"
   not is_delete(log_group)
 
-  kms_key_id := object.get(log_group.change.after, "kms_key_id", "")
-
-  kms_key_id == ""
+  not has_planned_attribute(log_group, "kms_key_id")
 
   msg := sprintf(
     "aws_cloudwatch_log_group.%s must define kms_key_id for customer-managed KMS encryption.",
@@ -32,4 +30,16 @@ deny[msg] {
 
 is_delete(resource) {
   resource.change.actions == ["delete"]
+}
+
+has_planned_attribute(resource, attribute) {
+  after := object.get(resource.change, "after", {})
+  value := object.get(after, attribute, "")
+  value != ""
+}
+
+has_planned_attribute(resource, attribute) {
+  after_unknown := object.get(resource.change, "after_unknown", {})
+  unknown := object.get(after_unknown, attribute, false)
+  unknown == true
 }

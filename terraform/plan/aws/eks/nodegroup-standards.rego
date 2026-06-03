@@ -115,9 +115,7 @@ deny[msg] {
   nodegroup.mode == "managed"
   not is_delete(nodegroup)
 
-  subnet_ids := object.get(nodegroup.change.after, "subnet_ids", [])
-
-  count(subnet_ids) == 0
+  not has_planned_attribute(nodegroup, "subnet_ids")
 
   msg := sprintf(
     "aws_eks_node_group.%s must define subnet_ids for private node placement.",
@@ -127,4 +125,23 @@ deny[msg] {
 
 is_delete(resource) {
   resource.change.actions == ["delete"]
+}
+
+has_planned_attribute(resource, attribute) {
+  after := object.get(resource.change, "after", {})
+  value := object.get(after, attribute, [])
+  count(value) > 0
+}
+
+has_planned_attribute(resource, attribute) {
+  after_unknown := object.get(resource.change, "after_unknown", {})
+  unknown := object.get(after_unknown, attribute, false)
+  unknown == true
+}
+
+has_planned_attribute(resource, attribute) {
+  after_unknown := object.get(resource.change, "after_unknown", {})
+  unknown := object.get(after_unknown, attribute, [])
+  is_array(unknown)
+  count(unknown) > 0
 }

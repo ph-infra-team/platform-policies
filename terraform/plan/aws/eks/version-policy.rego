@@ -16,9 +16,9 @@ package aws.eks.version_policy
 # This prevents accidental cluster creation on unsupported or unapproved versions.
 
 approved_versions := {
-  "1.29",
-  "1.30",
-  "1.31",
+  "1.33",
+  "1.34",
+  "1.35",
 }
 
 deny[msg] {

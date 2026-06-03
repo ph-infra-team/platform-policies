@@ -61,10 +61,8 @@ deny[msg] {
   count(encryption_configuration) > 0
 
   encryption_type := object.get(encryption_configuration[0], "encryption_type", "")
-  kms_key := object.get(encryption_configuration[0], "kms_key", "")
-
   encryption_type == "KMS"
-  kms_key == ""
+  not kms_key_defined_or_unknown(repo)
 
   msg := sprintf(
     "aws_ecr_repository.%s must define encryption_configuration.kms_key for customer-managed KMS encryption.",
@@ -74,4 +72,15 @@ deny[msg] {
 
 is_delete(resource) {
   resource.change.actions == ["delete"]
+}
+
+kms_key_defined_or_unknown(repo) {
+  encryption_configuration := object.get(repo.change.after, "encryption_configuration", [])[_]
+  kms_key := object.get(encryption_configuration, "kms_key", "")
+  kms_key != ""
+}
+
+kms_key_defined_or_unknown(repo) {
+  encryption_configuration_unknown := object.get(repo.change.after_unknown, "encryption_configuration", [])[_]
+  object.get(encryption_configuration_unknown, "kms_key", false) == true
 }

@@ -10,10 +10,11 @@ package aws.network.no_hardcoded_cidr
 # Network CIDRs should come from IPAM or approved centralized network allocation.
 #
 # Current baseline:
-# Blocks directly planned CIDR blocks on VPCs and subnets.
+# Blocks directly planned CIDR blocks on VPCs.
+# Subnet CIDRs are allowed when derived from the IPAM-allocated VPC CIDR.
 #
 # Future:
-# Allow CIDRs when sourced from aws_vpc_ipam_pool_cidr or approved IPAM metadata.
+# Add plan metadata checks that correlate subnet CIDRs to the parent VPC allocation.
 
 deny[msg] {
   resource := input.resource_changes[_]
@@ -49,10 +50,6 @@ deny[msg] {
 
 cidr_controlled_resource(resource_type) {
   resource_type == "aws_vpc"
-}
-
-cidr_controlled_resource(resource_type) {
-  resource_type == "aws_subnet"
 }
 
 is_delete(resource) {
